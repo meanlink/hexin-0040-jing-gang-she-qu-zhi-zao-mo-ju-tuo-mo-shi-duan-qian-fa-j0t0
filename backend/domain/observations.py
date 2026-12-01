@@ -30,6 +30,11 @@ def observe(conn, ref, form, actor):
            VALUES (%s,%s,%s,%s,%s,%s,%s) RETURNING *""",
         (form.check_ref, ref, window["id"], form.sensed_at, form.outcome, form.note, actor),
     ).fetchone()
+    conn.execute(
+        """UPDATE recheck_reservations SET status='fulfilled'
+           WHERE load_ref=%s AND round_no=%s AND status='confirmed'""",
+        (ref, window["round_no"]),
+    )
     state = "awaiting_release" if form.outcome == "clear_mock" else "held"
     return {"observation": record, "load": phase(conn, ref, state)}
 

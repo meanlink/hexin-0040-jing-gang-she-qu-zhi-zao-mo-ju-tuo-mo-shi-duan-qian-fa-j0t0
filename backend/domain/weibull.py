@@ -26,6 +26,21 @@ def feature_row(row):
     return np.array([1.0, (row["units"] - 6) / 3, float(row["mold_form"] == "detailed")])
 
 
+def conditional_window_minutes(coefficients, shape, row, elapsed_minutes):
+    """Advisory window for a load still binding after elapsed_minutes.
+
+    Uses the stored curve and conditions on clearance exceeding the elapsed
+    time: S(q) = (1 - p) * S(t), so (q/eta)^k = (t/eta)^k - ln(1 - p).
+    Returns fractional minutes since loading for the 65% and 85% quantiles.
+    """
+    eta = exp(float(feature_row(row) @ np.asarray([float(c) for c in coefficients])))
+    survived = (float(elapsed_minutes) / eta) ** float(shape)
+    return tuple(
+        eta * (survived - log1p(-percentile)) ** (1 / float(shape))
+        for percentile in (0.65, 0.85)
+    )
+
+
 def fit_weibull(rows):
     seen = np.asarray([float(row["release_seen"]) for row in rows])
     observed = int(seen.sum())
